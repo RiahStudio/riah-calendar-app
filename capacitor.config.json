@@ -1,0 +1,17 @@
+{
+  "appId": "com.riah.riahcalendar",
+  "appName": "Riah Calendar",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0f0f11"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

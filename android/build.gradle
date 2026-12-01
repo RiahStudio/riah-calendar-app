@@ -1,0 +1,41 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+    
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath 'com.google.gms:google-services:4.4.4'
+
+        // NOTE: Do not place your application dependencies here; they belong
+        // in the individual module build.gradle files
+    }
+}
+
+apply from: "variables.gradle"
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}
+
+// 2026-11-17: this SDK's build-tools 34/35 are Windows-only installs (aapt2.exe, no aapt2), so
+// Gradle running on Linux calls them corrupted. 36.0.0 was installed with the Linux binaries.
+// Linux (WSL build-apk.sh) only: on Windows, 36.0.0 has no aapt2.exe, so let Gradle pick.
+subprojects { sub ->
+    if (System.getProperty('os.name').toLowerCase().contains('windows')) return
+    sub.afterEvaluate {
+        if (sub.hasProperty('android')) {
+            sub.android.buildToolsVersion = "36.0.0"
+        }
+    }
+}

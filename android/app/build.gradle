@@ -1,0 +1,82 @@
+apply plugin: 'com.android.application'
+
+// RS-054 (2026-08-11): the signing passwords used to be literals in this file,
+// which is tracked in Git. They now live in keys/keystore.properties, which is
+// gitignored and never leaves this machine. If that file is missing the release
+// signing config is simply not configured -- the build says so instead of
+// silently producing an unsigned or debug-signed release.
+def riahKeystoreProps = new Properties()
+def riahKeystorePropsFile = file("../../../keys/keystore.properties")
+if (riahKeystorePropsFile.exists()) {
+    riahKeystorePropsFile.withInputStream { riahKeystoreProps.load(it) }
+}
+
+android {
+    namespace = "com.riah.plaincalendar"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.riah.riahcalendar"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 97
+        versionName "1.3.84"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (riahKeystorePropsFile.exists()) {
+                storeFile file("../../../keys/" + (riahKeystoreProps['storeFile'] ?: 'riah-release.jks'))
+                storePassword riahKeystoreProps['storePassword']
+                keyAlias riahKeystoreProps['keyAlias']
+                keyPassword riahKeystoreProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (riahKeystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.lifecycle("RELEASE SIGNING NOT CONFIGURED -- keys/keystore.properties is missing. See keys/KEYSTORE-INFO.md.")
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "com.google.android.gms:play-services-ads:23.6.0"
+    implementation "com.android.billingclient:billing:8.3.0"   // Play Billing (paid remove-ads)   // AdMob plumbing (ads)
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
